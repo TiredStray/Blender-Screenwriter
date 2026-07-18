@@ -1,10 +1,10 @@
 bl_info = {
     "name": "Screenwriter",
-    "author": "Zheng Yang",
-    "version": (1, 0),
+    "author": "Zheng Yang, Rocky Fierro",
+    "version": (1, 1),
     "blender": (4, 0, 0),
     "location": "Text Editor > UI > Screenwriter",
-    "description": " tools for screenwriting in Blender",
+    "description": " tools for screenwriting >>> animatics in Blender",
     "warning": "",
     "doc_url": "",
     "category": "Text Editor",
@@ -15,6 +15,7 @@ from . import screenwriter_ops
 from . import screenwriter_ui
 from . import fountain_io
 from . import screenwriter_scenes
+from .modules import asset_manager
 
 def menu_func_import(self, context):
     self.layout.operator(fountain_io.SCREENWRITER_OT_import_fountain.bl_idname, text="Fountain (.fountain)")
@@ -27,6 +28,7 @@ modules = [
     screenwriter_ui,
     fountain_io,
     screenwriter_scenes,
+    asset_manager,
 ]
 
 def register():

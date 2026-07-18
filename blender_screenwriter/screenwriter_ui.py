@@ -25,6 +25,7 @@ class SCREENWRITER_PT_main_panel(bpy.types.Panel):
         
         col.separator()
         col.operator("screenwriter.sync_scenes", text="Sync to Scenes", icon="SCENE_DATA")
+        col.operator("screenwriter.spawn_script_assets", text="Spawn Script Assets", icon="OUTLINER_OB_EMPTY")
         
         row = layout.row(align=True)
 
