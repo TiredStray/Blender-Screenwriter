@@ -20,6 +20,16 @@ class SCREENWRITER_PT_main_panel(bpy.types.Panel):
         col.operator("screenwriter.format_transition", text="Transition")
 
         col.separator()
+        col.label(text="Text Tools")
+        row = layout.row(align=True)
+        row.operator("screenwriter.uppercase_text", text="Uppercase")
+        row.operator("screenwriter.lowercase_text", text="Lowercase")
+
+        row = layout.row(align=True)
+        row.operator("screenwriter.align_left_text", text="Left")
+        row.operator("screenwriter.align_center_text", text="Center")
+        row.operator("screenwriter.align_right_text", text="Right")
+
         col.operator("screenwriter.save_fountain", text="Save Fountain", icon="FILE_TICK")
         col.operator("screenwriter.format_fountain", text="Format Text as Fountain", icon="FILE_REFRESH")
         
