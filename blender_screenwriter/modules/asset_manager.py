@@ -13,6 +13,7 @@ import math
 import re
 
 import bpy
+from mathutils import Vector
 
 from .. import fountain_io
 
@@ -290,6 +291,22 @@ def create_box_mesh(name, size_x=0.35, size_y=0.35, size_z=0.35):
     return mesh
 
 
+def create_plane_mesh(name, size=10.0):
+    """Create a simple ground plane for the scene."""
+    mesh = bpy.data.meshes.new(name)
+    half_size = size / 2.0
+    vertices = [
+        (-half_size, -half_size, 0.0),
+        (half_size, -half_size, 0.0),
+        (half_size, half_size, 0.0),
+        (-half_size, half_size, 0.0),
+    ]
+    faces = [(0, 1, 2, 3)]
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    return mesh
+
+
 def create_asset_object(collection, base_name, mesh, material, location):
     """Create a Blender object and place it in the requested collection.
 
@@ -378,16 +395,64 @@ class SCREENWRITER_OT_spawn_script_assets(bpy.types.Operator):
             location = (prop_start + index * spacing, 0.0, 0.25)
             create_asset_object(prop_collection, prop_name, mesh, material, location)
 
+        # Add a simple ground plane so the generated assets sit on a visible surface.
+        ground_mesh = create_plane_mesh(f"{script_name}_Ground")
+        ground_material = ensure_material(f"{script_name}_Ground_Material", (0.22, 0.20, 0.18, 1.0))
+        ground_obj = create_asset_object(asset_collection, f"{script_name}_Ground", ground_mesh, ground_material, (0.0, 0.0, 0.0))
+        ground_obj.scale = (1.0, 1.0, 1.0)
+
         # Create the requested camera set with focal lengths from 24mm to 200mm.
         focal_lengths = [24, 35, 50, 85, 135, 200]
+        camera_positions = [
+            (-2.5, -4.0, 1.0),
+            (-1.2, -4.0, 1.0),
+            (0.0, -4.0, 1.0),
+            (1.2, -4.0, 1.0),
+            (2.5, -4.0, 1.0),
+            (3.8, -4.0, 1.0),
+        ]
+        target_point = Vector((0.0, 0.0, 0.5))
         for index, focal_length in enumerate(focal_lengths):
             camera_data = bpy.data.cameras.new(name=f"Camera_{focal_length}mm")
             camera_obj = bpy.data.objects.new(f"CAM_{focal_length}mm", camera_data)
-            camera_obj.location = ((index - 2.5) * 1.25, -3.5, 2.25)
-            camera_obj.rotation_euler = (0.0, 0.0, 0.0)
+            camera_obj.location = camera_positions[index]
+            camera_obj.rotation_mode = "QUATERNION"
+            camera_obj.rotation_quaternion.identity()
             camera_obj.data.lens = focal_length
             camera_obj.data.sensor_fit = "HORIZONTAL"
             camera_collection.objects.link(camera_obj)
+
+            # Point each camera toward the center of the asset row.
+            direction = target_point - Vector(camera_obj.location)
+            if direction.length != 0.0:
+                camera_obj.rotation_quaternion = direction.to_track_quat("-Z", "Y")
+
+        # Add a simple sun-like light in the same collection as the cameras.
+        light_data = bpy.data.lights.new(name="Screenwriter_Daylight")
+        light_obj = bpy.data.objects.new("Screenwriter_Daylight", light_data)
+        light_obj.location = (0.0, -4.0, 4.0)
+        light_obj.rotation_euler = (1.1, 0.0, 0.0)
+        light_data.type = "SUN"
+        light_data.energy = 3.0
+        camera_collection.objects.link(light_obj)
+
+        # Give the scene a soft daylight-looking world background.
+        world = bpy.context.scene.world
+        if world is None:
+            world = bpy.data.worlds.new("Screenwriter_World")
+            bpy.context.scene.world = world
+
+        world.use_nodes = True
+        nodes = world.node_tree.nodes
+        nodes.clear()
+
+        output_node = nodes.new(type="ShaderNodeOutputWorld")
+        background_node = nodes.new(type="ShaderNodeBackground")
+        world.node_tree.links.new(background_node.outputs["Background"], output_node.inputs["Surface"])
+
+        # A pale blue-gray color gives a daylight feel without being too harsh.
+        background_node.inputs["Color"].default_value = (0.72, 0.82, 0.92, 1.0)
+        background_node.inputs["Strength"].default_value = 0.8
 
         # Make the first camera active if the scene does not already have one.
         if not context.scene.camera:
@@ -395,7 +460,7 @@ class SCREENWRITER_OT_spawn_script_assets(bpy.types.Operator):
 
         self.report(
             {"INFO"},
-            f"Spawned {len(characters)} characters, {len(props)} props, and 6 cameras in {asset_collection.name}.",
+            f"Spawned {len(characters)} characters, {len(props)} props, 6 cameras, a light, and a daylight world in {asset_collection.name}.",
         )
         return {"FINISHED"}
 
