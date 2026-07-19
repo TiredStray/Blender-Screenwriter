@@ -1,15 +1,35 @@
 import bpy
 
+from . import fountain_io
+
+
+def get_text_data(context):
+    """Return the preferred Fountain text datablock for formatting."""
+    return fountain_io.get_preferred_text(context, getattr(context, "edit_text", None))
+
 
 def get_current_line(text):
     if not text:
         return None
-    return text.lines[text.current_line_index]
+    try:
+        line_index = int(getattr(text, "current_line_index", 0))
+    except Exception:
+        return None
+
+    if line_index < 0 or line_index >= len(text.lines):
+        return None
+    return text.lines[line_index]
+
 
 def set_line_text(text, content):
     if not text:
-        return
-    text.lines[text.current_line_index].body = content
+        return False
+    line = get_current_line(text)
+    if not line:
+        return False
+    line.body = content
+    return True
+
 
 def clean_text(text_body):
     """Strip whitespace and surrounding parentheses"""
@@ -25,16 +45,19 @@ class SCREENWRITER_OT_format_header(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
-        text = context.edit_text
+        text = get_text_data(context)
         if not text:
-             return {'CANCELLED'}
-        
+            self.report({'WARNING'}, 'No Fountain text available. Import a .fountain file first.')
+            return {'CANCELLED'}
+
         fix_view_settings(context)
         line = get_current_line(text)
+        if not line:
+            self.report({'WARNING'}, 'No valid current line available.')
+            return {'CANCELLED'}
+
         content = clean_text(line.body).upper()
-        
         set_line_text(text, content)
-        
         return {'FINISHED'}
 
 class SCREENWRITER_OT_format_action(bpy.types.Operator):
@@ -44,11 +67,17 @@ class SCREENWRITER_OT_format_action(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
-        text = context.edit_text
-        if not text: return {'CANCELLED'}
-        
+        text = get_text_data(context)
+        if not text:
+            self.report({'WARNING'}, 'No Fountain text available. Import a .fountain file first.')
+            return {'CANCELLED'}
+
         fix_view_settings(context)
         line = get_current_line(text)
+        if not line:
+            self.report({'WARNING'}, 'No valid current line available.')
+            return {'CANCELLED'}
+
         content = clean_text(line.body)
         set_line_text(text, content)
         return {'FINISHED'}
@@ -60,13 +89,18 @@ class SCREENWRITER_OT_format_character(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
-        text = context.edit_text
-        if not text: return {'CANCELLED'}
-        
+        text = get_text_data(context)
+        if not text:
+            self.report({'WARNING'}, 'No Fountain text available. Import a .fountain file first.')
+            return {'CANCELLED'}
+
         fix_view_settings(context)
         line = get_current_line(text)
-        # 22 spaces is roughly center for character in standard courier
-        indent = " " * 22 
+        if not line:
+            self.report({'WARNING'}, 'No valid current line available.')
+            return {'CANCELLED'}
+
+        indent = " " * 22
         content = indent + clean_text(line.body).upper()
         set_line_text(text, content)
         return {'FINISHED'}
@@ -87,13 +121,18 @@ class SCREENWRITER_OT_format_dialogue(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
-        text = context.edit_text
-        if not text: return {'CANCELLED'}
-        
+        text = get_text_data(context)
+        if not text:
+            self.report({'WARNING'}, 'No Fountain text available. Import a .fountain file first.')
+            return {'CANCELLED'}
+
         fix_view_settings(context)
         line = get_current_line(text)
-        # 10 spaces for dialogue
-        indent = " " * 10 
+        if not line:
+            self.report({'WARNING'}, 'No valid current line available.')
+            return {'CANCELLED'}
+
+        indent = " " * 10
         content = indent + clean_text(line.body)
         set_line_text(text, content)
         return {'FINISHED'}
@@ -105,17 +144,19 @@ class SCREENWRITER_OT_format_parenthetical(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
-        text = context.edit_text
-        if not text: return {'CANCELLED'}
-        
+        text = get_text_data(context)
+        if not text:
+            self.report({'WARNING'}, 'No Fountain text available. Import a .fountain file first.')
+            return {'CANCELLED'}
+
         fix_view_settings(context)
         line = get_current_line(text)
+        if not line:
+            self.report({'WARNING'}, 'No valid current line available.')
+            return {'CANCELLED'}
+
         content = clean_text(line.body)
-        
-        # Add parens
         content = "(" + content + ")"
-            
-        # 16 spaces for parenthetical
         indent = " " * 16
         set_line_text(text, indent + content)
         return {'FINISHED'}
@@ -127,19 +168,19 @@ class SCREENWRITER_OT_format_transition(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
-        text = context.edit_text
-        if not text: return {'CANCELLED'}
-        
+        text = get_text_data(context)
+        if not text:
+            self.report({'WARNING'}, 'No Fountain text available. Import a .fountain file first.')
+            return {'CANCELLED'}
+
         fix_view_settings(context)
         line = get_current_line(text)
-        
-        # Transitions are uppercase and right-aligned (approx 42 spaces)
+        if not line:
+            self.report({'WARNING'}, 'No valid current line available.')
+            return {'CANCELLED'}
+
         indent = " " * 42
         content = indent + clean_text(line.body).upper()
-        
-        # Ensure it ends with TO:? Standard convention but maybe user wants freedom
-        # Let's just enforce case and indent
-        
         set_line_text(text, content)
         return {'FINISHED'}
 

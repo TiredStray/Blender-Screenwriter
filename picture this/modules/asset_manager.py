@@ -70,15 +70,12 @@ PROP_COLORS = [
 
 
 def get_active_text(context):
-    """Return the active Text block from Blender's Text Editor.
+    """Return the preferred Fountain text block for asset generation.
 
-    Blender passes a context object into operators. That context can contain the
-    active text editor data, or the current space_data if a text editor is open.
+    The add-on now prefers imported, file-backed Fountain text over any live
+    Blender Text Editor buffer, which is less stable for writing and editing.
     """
-    text = getattr(context, "edit_text", None)
-    if not text and hasattr(context, "space_data") and context.space_data.type == "TEXT_EDITOR":
-        text = context.space_data.text
-    return text
+    return fountain_io.get_preferred_text(context, getattr(context, "edit_text", None))
 
 
 def sanitize_name(value):
@@ -428,12 +425,23 @@ class SCREENWRITER_OT_spawn_script_assets(bpy.types.Operator):
                 camera_obj.rotation_quaternion = direction.to_track_quat("-Z", "Y")
 
         # Add a simple sun-like light in the same collection as the cameras.
-        light_data = bpy.data.lights.new(name="Screenwriter_Daylight")
+        try:
+            light_data = bpy.data.lights.new(name="Screenwriter_Daylight", type="SUN")
+        except TypeError:
+            light_data = bpy.data.lights.new(name="Screenwriter_Daylight")
+            light_data.type = "SUN"
+        except Exception:
+            light_data = bpy.data.lights.new(name="Screenwriter_Daylight")
+            if getattr(light_data, "type", None) != "SUN":
+                light_data.type = "SUN"
+
         light_obj = bpy.data.objects.new("Screenwriter_Daylight", light_data)
         light_obj.location = (0.0, -4.0, 4.0)
+        light_obj.rotation_mode = "XYZ"
         light_obj.rotation_euler = (1.1, 0.0, 0.0)
-        light_data.type = "SUN"
         light_data.energy = 3.0
+        light_data.use_shadow = False
+        light_data.use_specular = False
         camera_collection.objects.link(light_obj)
 
         # Give the scene a soft daylight-looking world background.

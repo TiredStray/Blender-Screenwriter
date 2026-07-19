@@ -2,6 +2,37 @@ import bpy
 import os
 from bpy_extras.io_utils import ImportHelper, ExportHelper
 
+
+def get_preferred_text(context, fallback_text=None):
+    """Return a stable, file-backed text datablock when possible.
+
+    The add-on now prefers imported Fountain files over direct editing in the
+    Blender Text Editor, which is much less reliable for long-form writing.
+    """
+    text = fallback_text
+    if text is None:
+        text = getattr(context, "edit_text", None)
+
+    if not text and hasattr(context, "space_data") and context.space_data.type == "TEXT_EDITOR":
+        text = context.space_data.text
+
+    if text and (text.get("screenwriter_source_path") or getattr(text, "filepath", None)):
+        return text
+
+    for candidate in bpy.data.texts:
+        if candidate.get("screenwriter_source_path") or getattr(candidate, "filepath", None):
+            return candidate
+
+    return text
+
+
+def get_text_file_path(text):
+    """Return the linked file path for a text datablock, if one exists."""
+    if not text:
+        return None
+    return text.get("screenwriter_source_path") or getattr(text, "filepath", None)
+
+
 def is_scene_header(line):
     s = line.strip()
     return s.startswith(("INT.", "EXT.", "INT ", "EXT ", "EST.", ". ", "I/E"))
@@ -34,16 +65,8 @@ class SCREENWRITER_OT_export_fountain(bpy.types.Operator, ExportHelper):
     )
 
     def execute(self, context):
-        text = getattr(context, "edit_text", None)
-        
-        # Fallback: Find first text editor with open text
-        if not text:
-            for area in context.screen.areas:
-                if area.type == 'TEXT_EDITOR':
-                    if area.spaces.active.text:
-                        text = area.spaces.active.text
-                        break
-        
+        text = get_preferred_text(context, getattr(context, "edit_text", None))
+
         if not text:
             # Fallback 2: Any text?
             if len(bpy.data.texts) > 0:
@@ -99,6 +122,7 @@ class SCREENWRITER_OT_import_fountain(bpy.types.Operator, ImportHelper):
         
         # Link the file to the text block for saving
         text.filepath = self.filepath
+        text["screenwriter_source_path"] = self.filepath
         
         # Format it
         format_text_block(text)
@@ -260,10 +284,8 @@ class SCREENWRITER_OT_format_fountain(bpy.types.Operator):
     bl_label = "Format as Fountain"
 
     def execute(self, context):
-        text = getattr(context, "edit_text", None)
-        if not text and hasattr(context, "space_data") and context.space_data.type == "TEXT_EDITOR":
-             text = context.space_data.text
-             
+        text = get_preferred_text(context, getattr(context, "edit_text", None))
+
         if not text:
             self.report({'ERROR'}, "No active text.")
             return {'CANCELLED'}
@@ -278,15 +300,13 @@ class SCREENWRITER_OT_save_fountain(bpy.types.Operator):
     bl_label = "Save Fountain"
 
     def execute(self, context):
-        text = getattr(context, "edit_text", None)
-        if not text and hasattr(context, "space_data") and context.space_data.type == "TEXT_EDITOR":
-             text = context.space_data.text
-        
+        text = get_preferred_text(context, getattr(context, "edit_text", None))
+
         if not text:
             self.report({'ERROR'}, "No active text to save.")
             return {'CANCELLED'}
             
-        if not text.filepath:
+        if not get_text_file_path(text):
             # If no file linked, trigger "Export" (Save As)
             return bpy.ops.screenwriter.export_fountain('INVOKE_DEFAULT')
             
@@ -295,10 +315,11 @@ class SCREENWRITER_OT_save_fountain(bpy.types.Operator):
         for line in text.lines:
             content += line.body.strip() + "\n"
 
+        target_path = get_text_file_path(text)
         try:
-            with open(text.filepath, 'w', encoding='utf-8') as f:
+            with open(target_path, 'w', encoding='utf-8') as f:
                 f.write(content)
-            self.report({'INFO'}, f"Saved to {text.filepath}")
+            self.report({'INFO'}, f"Saved to {target_path}")
             text.is_dirty = False
         except Exception as e:
             self.report({'ERROR'}, f"Failed to save: {str(e)}")

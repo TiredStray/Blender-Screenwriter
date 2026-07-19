@@ -1,41 +1,52 @@
-# Blender Screenwriter
+# Picture This
 
-A comprehensive screenwriting tool for Blender 4.0+. Write standard screenplay format directly in Blender's Text Editor, import/export Fountain files, and sync your script to Blender Scenes.
+Picture This is a teaching-oriented Blender add-on for turning Fountain screenplays into simple scene assets and layout ideas. The current workflow is deliberately file-first: draft in an external text editor, import the Fountain file into Blender, format it there, and then use the add-on to build scenes, cameras, and simple assets.
 
-**Author**: Zheng Yang
+**Author**: Rocky Fierro, Zheng Yang, Mauritz Valk
+
+## What this project is for
+
+This add-on is meant to be both practical and educational. The code is written to be readable for new Python learners, with comments that explain the role of each major step in the workflow.
 
 ## Features
 
-### 📝 Formatting Tools
-Located in the **Text Editor > UI Sidebar > Screenwriter** panel:
-*   **Scene Header**: Auto-uppercases and formats headers (INT./EXT.).
-*   **Action**: Standard action formatting.
-*   **Character**: Auto-centers (indents) and uppercases character names.
-*   **Dialogue**: Formats dialogue blocks.
-*   **Parenthetical**: Handles `(parentheticals)` correctly.
-*   **Transition**: Right-aligns transitions (CUT TO:).
+### 📄 Fountain workflow
+Located in the **Text Editor > UI Sidebar > Picture This** panel:
+*   **Import Fountain File**: Import a `.fountain` screenplay into Blender.
+*   **Format Imported Fountain**: Apply Fountain-friendly visual indentation to the imported text.
+*   **Save Fountain**: Save the current imported text back to its linked Fountain file.
+*   **Export Fountain**: Export the active screenplay to a new `.fountain` file.
 
-### 📄 Fountain Support
-Full support for the `.fountain` screenplay format.
-*   **Import**: Open or Drag-and-Drop a `.fountain` file. The addon automatically detects it and formats the text with visual indentation.
-*   **Export**: Export your script as a clean `.fountain` file compatible with other screenwriting apps (Final Draft, Fade In, etc.).
-*   **Save Fountain**: A dedicated button to overwrite your current `.fountain` file correctly.
-
-### 🎬 Scene Sync
-*   **Sync to Scenes**: Analyzes your script and automatically creates a massive amount of Blender Scenes (`bpy.data.scenes`) corresponding to your Scene Headers. Perfect for layout and storyboarding.
+### 🎬 Scene and asset generation
+*   **Sync to Scenes**: Create Blender scenes from screenplay headings.
+*   **Spawn Script Assets**: Parse the imported Fountain text into simple character and prop objects, add a ground plane, a basic daylight setup, and a camera rig.
+*   **Bridge to Whippet**: Create a Whippet-friendly collection hierarchy from the current Blender scenes, including a root "Whippet_Shots" collection and per-scene Whippet collections with matching Blender scenes.
 
 ## Installation
 
-1.  Download `blender_screenwriter.zip`.
-2.  Open Blender.
-3.  Go to **Edit > Preferences > Add-ons**.
-4.  Click **Install...** and select the zip file.
-5.  Check the box next to **Text Editor: Screenwriter** to enable it.
+1. Download the add-on zip archive.
+2. Open Blender.
+3. Go to **Edit > Preferences > Add-ons**.
+4. Click **Install...** and select the zip file.
+5. Enable **Text Editor: Picture This**.
 
 ## Usage
 
-1.  Open the **Text Editor** area.
-2.  Create a new text block or open a `.fountain` file.
-3.  Press `N` to open the sidebar and navigate to the **Screenwriter** tab.
-4.  Use the buttons to format your lines.
-5.  To sync scenes, click **Sync to Scenes**.
+1. Draft your screenplay in a normal text editor or any Fountain-friendly editor.
+2. Import the `.fountain` file into Blender from the Picture This panel.
+3. Use **Format Imported Fountain** if you want the imported text to be visually indented.
+4. Use **Save Fountain** or **Export Fountain** to manage the file on disk.
+5. Use **Sync to Scenes** and **Spawn Script Assets** to build a simple Blender scene from the screenplay.
+6. When you are ready to feed the scene structure into a Whippet-style workflow, use **Bridge to Whippet** from the Picture This panel to create a collection and scene hierarchy that mirrors your Picture This scenes.
+
+## Teaching focus
+
+The add-on is intentionally structured so new Python programmers can follow the flow from text import, to parsing, to object creation. Each major module is designed to be understandable in isolation before being combined into the larger pipeline.
+
+## Roadmap and TODO
+
+See [TODO.md](TODO.md) for the next milestones, including Whippet 2.0 integration and a planned modular refactor of the asset manager.
+
+## Notes for contributors
+
+The bridge logic lives in [blender_screenwriter/modules/whippet_bridge.py](blender_screenwriter/modules/whippet_bridge.py). It is intentionally simple and readable so it can be extended to match a specific Whippet naming convention or metadata schema later.
